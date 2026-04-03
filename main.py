@@ -25,11 +25,16 @@ class TuiItem:
 class TuiInput(TuiItem):
     def __init__(self, stdscr: window, line: int, col: int):
         super().__init__(stdscr, line, col)
-        self.label = ">"
+        self.labels = {
+            0: "Press Enter to edit > ",
+            1: "Press Enter to save > ",
+        }
+        self.label = self.labels[0]
 
     def edit(self):
         res = ""
         curses.curs_set(1)
+        self.label = self.labels[1]
         while True:
             self.clear()
             self.show()
@@ -48,6 +53,7 @@ class TuiInput(TuiItem):
             elif isinstance(key, str) and key.isprintable():
                 self.text += key
 
+        self.label = self.labels[0]
         curses.curs_set(0)
         return res
 
@@ -67,6 +73,11 @@ class TuiList(TuiItem):
         item = item.strip()
         if item:
             self.items.append(item)
+
+
+class VertTuiList(TuiList):
+    def __init__(self, stdscr: window, line: int, col: int):
+        super().__init__(stdscr, line, col)
 
 
 def main(stdscr: window):
