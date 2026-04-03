@@ -1,52 +1,94 @@
 import curses
 from curses import window
 
-INPUT_MODE = "input_mode"
-UI_MODE = "ui_mode"
+
+class TuiItem:
+    def __init__(self, stdscr: window, line: int, col: int):
+        self.scr = stdscr
+        self.line = line
+        self.col = col
+        self.text = ""
+        self.label = ""
+
+    def show(self):
+        self.scr.addstr(self.line, self.col, self.__str__())
+        self.scr.refresh()
+
+    def clear(self):
+        self.scr.addstr(self.line, self.col, " " * len(self.__str__()))
+        self.scr.refresh()
+
+    def __str__(self):
+        return f"{self.label}{self.text}"
+
+
+class TuiInput(TuiItem):
+    def __init__(self, stdscr: window, line: int, col: int):
+        super().__init__(stdscr, line, col)
+        self.label = ">"
+
+    def edit(self):
+        res = ""
+        curses.curs_set(1)
+        while True:
+            self.clear()
+            self.show()
+            self.scr.refresh()
+
+            key = self.scr.get_wch()
+
+            if key in (curses.KEY_BACKSPACE, "\b", "\x7f", "\x08"):
+                self.clear()
+                self.text = self.text[:-1]
+            elif key in (curses.KEY_ENTER, "\n"):
+                res = self.text.strip()
+                self.clear()
+                self.text = ""
+                break
+            elif isinstance(key, str) and key.isprintable():
+                self.text += key
+
+        curses.curs_set(0)
+        return res
+
+class TuiList(TuiItem):
+    def __init__(self, stdscr: window, line: int, col: int):
+        super().__init__(stdscr, line, col)
+        self.scr = stdscr
+        self.line = line
+        self.col = col
+        self.items = []
+
+    def __str__(self):
+        self.text = " ".join(self.items)
+        return super().__str__()
+
+    def add(self, item: str):
+        item = item.strip()
+        if item:
+            self.items.append(item)
 
 
 def main(stdscr: window):
     curses.curs_set(0)
     stdscr.keypad(True)
 
-    mode = UI_MODE
-    items = []
-    text = ""
+    t_input = TuiInput(stdscr, 1, 1)
+    t_list = TuiList(stdscr, 2, 1)
 
     while True:
         stdscr.clear()
-        stdscr.addstr(1, 1, f"Mode: {UI_MODE}")
-        stdscr.addstr(2, 1, f"Items: {' '.join(items)}")
-        stdscr.addstr(3, 1, f"Input: {text}")
+
+        t_input.show()
+        t_list.show()
+
         stdscr.refresh()
 
         key = stdscr.get_wch()
 
-        if key
-
-
-
-
-
-        stdscr.clear()
-        stdscr.addstr(1, 2, "Items: " + ", ".join(items))
-        stdscr.addstr(3, 2, text)
-        stdscr.refresh()
-
-        key = stdscr.get_wch()
-        # stdscr.addstr(10, 2, str(key == "\n"))
-        # stdscr.refresh()
-        # time.sleep(2)
-
-        if key in (curses.KEY_BACKSPACE, "\b", "\x7f", "\x08"):
-            text = text[:-1]
-        elif key in (curses.KEY_ENTER, "\n"):
-            text = text.strip()
-            if text:
-                items.append(text)
-            text = ""
-        elif isinstance(key, str) and key.isprintable():
-            text += key
+        if key in (curses.KEY_ENTER, "\n"):
+            res = t_input.edit()
+            t_list.add(res)
 
 
 if __name__ == "__main__":
